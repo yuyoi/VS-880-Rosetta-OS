@@ -1,0 +1,9 @@
+# whitelist: Roland files, images and listings can never be added
+/*
+!/.gitignore
+!/README.md
+!/NOTES.md
+!/LICENSE
+!/tools/
+/tools/*
+!/tools/*.py
