@@ -70,6 +70,33 @@ SysEx access, in the code of 3.205B:
 - Areas the write handler takes (0x6B1A0, first address byte): 00 to 05, 08 to 12 (hex). Reads take the same ones without 05. 03 is the locators.
 - **Careful with area 05:** it runs commands (24 of them, with busy and error answers). Command 02 looks like a track copy. They can change recordings, so don't try them on a disk that matters.
 
+## Outboard return as Mid/Side
+Idea by lvk: AUX left to a mono compressor, AUX right to a chorus or delay, and decode the pair as Mid + Side on the way back (L = M + S, R = M - S). Read from 3.205B and run in a small simulator; no image built, not tested on a real VS-880.
+
+- **No new DSP code is needed on the stereo input.** Every mono source in the ESP2 mixer has its own number to the left bus and to the right bus, and the number can be negative (the OS packer 0x68A84 handles the sign).
+- The VS-880 has no AUX return of its own. Outboard gear comes back on StereoIn (StIn Level, StIn Bal) or on input channels.
+- StereoIn: routine 0x861A4, two mono slots (DSP words 0x01A and 0x027). Stock: L in = (l, 0), R in = (0, r). Mid/Side: L in = (l, l), R in = (r, -r).
+- **As a patch, three instructions:** 0x861EE E500 -> 65E3, 0x861F6 65D3 -> 65DB, 0x861FC E400 -> 64D3. This is always on; a menu switch needs extra code.
+- StIn Bal then sets mid against side, so it works as a width control.
+- Mid + side is louder than either alone and can clip: turn StIn Level down.
+- Stereo-linked input channels write their numbers the same way (0x83EA4, 0x83A94). Probably the same kind of change, not tried.
+- Effect returns (0x85A66) only have left to left and right to right. Mid/Side there needs new DSP code.
+
+## Loop between the punch points, and overdub
+Asked for by lvk. Read from the code of 3.205B and Roland's manual (p. 65, 66, 146). Not simulated, not tested.
+
+**Loop**
+- **Possible by hand today:** hold LOOP and press two locators, then hold AUTO PUNCH and press the same two. For recording, the manual wants the loop wider than the punch area.
+- LOOP: on/off 0x903DE04, start 0x9043BC4, end 0x9043BC8. AUTO PUNCH: on/off 0x903DE08, in 0x9043BCC, out 0x9043BD0.
+- **Room for a shortcut:** pressing AUTO PUNCH while LOOP is held does nothing today (key table entry 0xCA29A = FF). A new key code there plus a small routine could copy the punch points to the loop.
+- The jump back is stop, locate, start (0x8D91E, 0x8DEF4, 0x8D99C), and it waits for the disk. Expect a gap; its length isn't known.
+- Record arm (0x903DE0C) is cleared after every pass (0x7B118, 0x7B140), so REC has to be pressed again each time round.
+
+**Overdub**
+- **Not possible on one track with Roland's disk code.** Each track has one stream and one 128 KB buffer (from 0x9051AB8), and it either plays or records. The start routine 0x99BC8 takes the recording tracks out of the play mask, and punch-in (0x8D40C) stops the armed tracks before it records them.
+- **Possible in principle with two tracks:** A plays while A + the new sound is recorded on B, then they swap. By hand that is a normal track bounce. Swapping by itself at every loop end is a bigger firmware job.
+- Four tracks can record at once, so four overdubs at most, with nothing else playing. It is still eight streams in total, so the disk load should be no higher than normal.
+
 ## Boot and rescue
 - 0xD58: checks the panel keys, then 0xF5E looks for "VS-880VS" at 0x20000 and at the end marker (address stored at 0x20008).
 - Marker missing: "Illigal SYSTEM !", then the boot block's own MIDI updater (0x16A0). Marker fine: jump to 0x20440.

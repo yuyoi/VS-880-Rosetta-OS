@@ -22,6 +22,10 @@ Goal: custom firmware and custom effects for the Roland **VS-880** digital studi
 - **The boot block has its own MIDI updater**, used when the OS is missing. A good sign for recovery, untested.
 - **New songs can probably keep your MIDI / SysEx settings with a switch Roland already built in** (`SysPrmKeepSw`),
   untested. Details in [NOTES.md](NOTES.md#new-songs-and-midi-settings).
+- **An outboard return can be decoded as Mid/Side** on the stereo input with three changed instructions. Works in a
+  simulator, untested on hardware. [Details](NOTES.md#outboard-return-as-midside).
+- **Looping between the punch points already works by hand; overdub on one track doesn't fit Roland's disk code.**
+  [Details](NOTES.md#loop-between-the-punch-points-and-overdub).
 
 ## The plan
 
