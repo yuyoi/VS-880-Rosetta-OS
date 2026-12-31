@@ -52,6 +52,24 @@ VS-840EX for comparison: ESP2 at 0x800000 / 0x801000, latch 0x802003, busy 0x800
 ## Routing
 Channel sends EFFECT 1 / EFFECT 2 (pre or post), BUSS, AUX-A / AUX-B. Both effects have send level and balance, return level, balance and destination, and an insert switch with its own send and return level.
 
+## New songs and MIDI settings
+Asked for by lvk: new songs that start ready for SysEx control, for example with Maurice Hissink's VS880-Control-Room. Read from the code of 3.205; not tested on a real VS-880.
+
+- Defaults for a new song: routine at 0x8E668 in 3.205B (0x8DBBC in A, 0x8E1A8 in G, same code). Call path in B: 0xB8590 -> 0x8E81C.
+- What a new song gets: DeviceID 17, MIDIThr Out, SysEx.Rx **On**, SysEx.Tx Off, MMC on, CtrType Off, P.C.Eff Off.
+- **Possible without new firmware:** with `SysPrmKeepSw` On (SYSTEM PRM menu) a new song takes another path (0x8E878) that skips these defaults, so the settings of the current song stay. The switch is in the settings block saved to flash.
+- **As a patch:** SysEx.Tx On is one instruction (+0x32 from the routine: 2140 -> 2150). SysEx.Tx, CtrType = Excl and P.C.Eff On together are six. Tried on A, B and G by running the routine in a small simulator: only those settings change. No image has been built.
+- **SysEx.Tx alone is the quiet choice.** Every place found that sends SysEx unasked also needs CtrType = Excl; the rest are answers to requests. With P.C.Eff On, Program Changes on channel 1 / 2 switch FX1 / FX2 (0x7E428, bank from CC 32, needs the VS8F-1), which can surprise people who run a sequencer.
+
+SysEx access, in the code of 3.205B:
+
+- Remote writes to DeviceID, MIDIThr, SysEx.Rx and SysEx.Tx (addresses 00 00 12 to 15) are thrown away (0x80492-0x804AE). These have to be set on the unit.
+- Open to remote writes (for DeviceID 17):
+  - CtrType = Excl: `F0 41 10 7C 12 00 00 1C 02 62 F7`
+  - P.C.Eff = On: `F0 41 10 7C 12 00 06 54 01 25 F7`
+- Areas the write handler takes (0x6B1A0, first address byte): 00 to 05, 08 to 12 (hex). Reads take the same ones without 05. 03 is the locators.
+- **Careful with area 05:** it runs commands (24 of them, with busy and error answers). Command 02 looks like a track copy. They can change recordings, so don't try them on a disk that matters.
+
 ## Boot and rescue
 - 0xD58: checks the panel keys, then 0xF5E looks for "VS-880VS" at 0x20000 and at the end marker (address stored at 0x20008).
 - Marker missing: "Illigal SYSTEM !", then the boot block's own MIDI updater (0x16A0). Marker fine: jump to 0x20440.

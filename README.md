@@ -20,6 +20,8 @@ Goal: custom firmware and custom effects for the Roland **VS-880** digital studi
 - **The VS8F-1 effects board is a computer of its own** (CPU, ESP2, memory). The VS-880 uploads its program and
   controls it over a **serial line**.
 - **The boot block has its own MIDI updater**, used when the OS is missing. A good sign for recovery, untested.
+- **New songs can probably keep your MIDI / SysEx settings with a switch Roland already built in** (`SysPrmKeepSw`),
+  untested. Details in [NOTES.md](NOTES.md#new-songs-and-midi-settings).
 
 ## The plan
 
